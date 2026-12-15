@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="af">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>WWWA - World Wide Weather App</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="WWWA">
+<meta name="theme-color" content="#FFFBFE">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* Same colours as the Android app (Material 3, purple), light or dark like the phone */
+:root{--primary:#6650a4;--onprimary:#fff;--bg:#FFFBFE;--surface:#F3EDF7;--ink:#1C1B1F;--dim:#49454F;--outline:#79747E;--chip:#E8DEF8;--error:#B3261E}
+@media (prefers-color-scheme:dark){:root{--primary:#D0BCFF;--onprimary:#381E72;--bg:#1C1B1F;--surface:#2B2930;--ink:#E6E1E5;--dim:#CAC4D0;--outline:#938F99;--chip:#4A4458;--error:#F2B8B5}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 40px)}
+.ry{display:flex;align-items:center;gap:8px}
+.groei{flex:1 1 auto;min-width:0}
+h1{font-size:28px;font-weight:400;margin:0;line-height:1.2}
+.klein{font-size:12px;color:var(--dim)}
+.medium{font-size:14px}
+button{font:500 14px/1 Roboto,system-ui,sans-serif;cursor:pointer;border-radius:20px;min-height:40px;padding:0 16px;letter-spacing:.1px}
+button.teks{background:none;border:0;color:var(--primary);padding:0 12px}
+button.omlyn{background:none;border:1px solid var(--outline);color:var(--primary)}
+button.vol{background:var(--primary);border:0;color:var(--onprimary);width:100%}
+button:disabled{opacity:.45;cursor:default}
+.vol-breed{width:100%}
+.veld{position:relative;margin-top:12px}
+.veld input,.veld textarea{width:100%;font:16px Roboto,system-ui,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--outline);border-radius:4px;padding:16px 48px 8px 14px;min-height:56px}
+.veld textarea{min-height:80px;resize:vertical}
+.veld label{position:absolute;left:12px;top:-8px;background:var(--bg);padding:0 4px;font-size:12px;color:var(--dim)}
+.veld input:focus,.veld textarea:focus{outline:none;border:2px solid var(--primary)}
+.veld .mik{position:absolute;right:4px;top:8px;background:none;border:0;font-size:20px;min-height:40px;padding:0 10px}
+.mik.aan{animation:pols 1s infinite}
+@keyframes pols{50%{opacity:.3}}
+.tipes{display:flex;gap:8px;overflow-x:auto;padding:8px 0;scrollbar-width:none}
+.tipes::-webkit-scrollbar{display:none}
+.tipe{flex:0 0 auto;border:1px solid var(--outline);background:none;color:var(--ink);border-radius:8px;min-height:32px;padding:0 12px}
+.tipe.aan{background:var(--chip);border-color:transparent}
+.tipe.aan::before{content:"✓ "}
+.kaart{background:var(--surface);border-radius:12px;padding:12px;margin-top:8px}
+.kaart .titel{font-size:16px;font-weight:500}
+.fout{color:var(--error);font-size:12px}
+.menu{position:absolute;left:0;right:0;top:44px;z-index:20;background:var(--surface);border-radius:4px;box-shadow:0 4px 16px rgba(0,0,0,.25);padding:8px 0}
+.menu div{padding:12px 16px;cursor:pointer}
+.menu div:hover{background:var(--chip)}
+.taalmenu{left:auto;right:0;width:200px;max-height:60vh;overflow-y:auto}
+.oorle{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px}
+.oorle[hidden]{display:none}
+.dialoog{background:var(--surface);border-radius:28px;padding:24px;max-width:420px;width:100%}
+.dialoog h3{margin:0 0 12px;font-weight:400;font-size:22px}
+.dialoog .veld label{background:var(--surface)}
+#kaartskerm{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}
+#kaartskerm[hidden]{display:none}
+#kaart{flex:1}
+.leaflet-popup-content{font:14px/1.4 Roboto,system-ui,sans-serif}
+a.knoppie{display:inline-flex;align-items:center;text-decoration:none}
+a.knoppie button{pointer-events:none}
+.toer-merk{outline:3px solid var(--primary)!important;outline-offset:4px;border-radius:8px;position:relative;z-index:61}
+#toer{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
+#toer[hidden]{display:none}
+#toer .dialoog{max-width:480px;padding:20px}
+#toer p{margin:0 0 14px;font-size:16px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="ry">
+    <div class="groei"><h1>WWWA</h1><div class="klein">World Wide Weather App</div></div>
+    <div style="position:relative">
+      <button class="teks" id="bToer" title="Toer">📖</button><button class="teks" id="bTaal"></button>
+      <div class="menu taalmenu" id="taalMenu" hidden></div>
+      <button class="teks" id="bPraatTaal" title="🎤"></button>
+      <div class="menu taalmenu" id="praatMenu" hidden></div>
+    </div>
+  </div>
+  <div class="fout" id="aanmeldFout"></div>
+
+  <div class="ry">
+    <div class="groei medium" id="weerNou"></div>
+    <button class="teks" id="bHerlaai" data-t="reload"></button>
+  </div>
+
+  <div style="position:relative">
+    <button class="omlyn vol-breed" id="bGem"></button>
+    <div class="menu" id="gemMenu" hidden></div>
+  </div>
+  <div id="gemInfo"></div>
+  <div class="klein" id="gemMsg"></div>
+
+  <div class="veld"><label data-t="your_name"></label><input id="naam" maxlength="40"></div>
+  <div class="veld"><label data-t="where"></label><input id="plek" maxlength="60"><button class="mik" data-mik="plek" title="🎙">🎙</button></div>
+  <div class="tipes" id="tipes"></div>
+  <div class="veld" style="margin-top:4px"><label data-t="note"></label><textarea id="nota" maxlength="500"></textarea><button class="mik" data-mik="nota" title="🎙">🎙</button></div>
+  <div class="fout" id="spraakMsg"></div>
+
+  <div class="ry" style="margin-top:8px">
+    <button class="omlyn groei" id="bOpneem"></button>
+    <button class="teks" id="bVerwyder" data-t="remove" hidden></button>
+  </div>
+  <div class="klein" id="stemStatus"></div>
+  <div class="fout" id="stemMsg"></div>
+  <div class="klein" style="margin-top:8px" data-t="videos_off"></div>
+
+  <button class="vol" id="bStuur" style="margin-top:8px"></button>
+  <div class="fout" id="vuilMsg"></div>
+  <div class="klein" id="stuurMsg"></div>
+
+  <button class="teks" id="bIdee"></button>
+  <div id="ideeVorm" hidden>
+    <div class="veld"><label data-t="suggest_label"></label><textarea id="ideeTeks" maxlength="1000"></textarea></div>
+    <div class="klein" data-t="suggest_private"></div>
+    <button class="vol" id="bIdeeStuur" data-t="send_suggestion"></button>
+  </div>
+  <div class="klein" id="ideeMsg"></div>
+
+  <div id="advertensie" style="margin-top:16px"></div>
+  <button class="teks" id="bAdv"></button>
+  <div id="advVorm" hidden>
+    <div class="klein" id="advDesc"></div>
+    <div class="veld"><label data-t="ad_business"></label><input id="advBes" maxlength="80"></div>
+    <div class="veld"><label data-t="ad_what"></label><textarea id="advWat" maxlength="500"></textarea></div>
+    <div class="veld"><label data-t="ad_reach"></label><input id="advKontak" maxlength="100"></div>
+    <button class="vol" id="bAdvStuur" data-t="ad_send" style="margin-top:8px"></button>
+  </div>
+  <div class="klein" id="advMsg"></div>
+
+  <div class="ry" style="margin-top:16px">
+    <div class="groei" style="font-size:16px;font-weight:500" data-t="reports"></div>
+    <button class="omlyn" id="bKaart" data-t="map"></button>
+    <a class="knoppie" id="bAardbol" href="aardbol/index.html"><button class="omlyn" tabindex="-1" data-t="globe"></button></a>
+  </div>
+  <div class="klein" data-t="reports_expire"></div>
+  <div id="lys"></div>
+</div>
+
+<!-- Map (like the Android app) -->
+<div id="kaartskerm" hidden>
+  <div class="ry" style="padding:calc(env(safe-area-inset-top,0px) + 8px) 8px 8px">
+    <button class="vol" id="bKaartTerug" data-t="back" style="width:auto;min-height:44px;font-size:16px;padding:0 20px"></button>
+    <div class="groei klein" data-t="map_hint"></div>
+  </div>
+  <div id="kaart"></div>
+  <button class="vol" id="bKaartTerug2" data-t="back" style="position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 20px);width:auto;min-height:48px;font-size:17px;padding:0 28px;z-index:1000;box-shadow:0 4px 14px rgba(0,0,0,.35)"></button>
+</div>
+
+<!-- Toer (soos in die Android-app) -->
+<div id="toer" hidden><div class="dialoog"><h3 id="toerKop"></h3><p id="toerTeks"></p><div class="ry"><button class="teks" id="toerSlaan"></button><div class="groei klein" id="toerStap"></div><button class="teks" id="toerTerug"></button><button class="omlyn" id="toerVolg"></button></div></div></div>
+
+<!-- Dialogs -->
+<div class="oorle" id="dlg" hidden><div class="dialoog" id="dlgInhoud"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script type="module">
+import { firebaseConfig } from './firebase-config.js';
+import { S, LANGUAGES, LOCALE } from './tale.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
+import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import { getFirestore, collection, query, where, orderBy, limit, onSnapshot, addDoc, doc, setDoc, getDoc, getDocs, updateDoc, arrayUnion, arrayRemove, increment } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CODES=LANGUAGES.map(l=>l[0]);
+
+// ---------- Language: same rule as the app (phone language if we have it, otherwise English) ----------
+let lang=localStorage.getItem('wwwa_taal');
+if(!CODES.includes(lang)){const p=(navigator.language||'en').toLowerCase().split('-')[0];lang=CODES.includes(p)?p:'en'}
+const tr=(k,...a)=>{let s=(S[k]&&(S[k][lang]??S[k].en??S[k].af))||k;a.forEach((v,i)=>s=s.split('{'+i+'}').join(v));return s};
+const TYPES=["Hael","Storm","Donderstorm","Reën","Vloed","Wind","Mis","Bewolk","Warm","Koud","Sneeu","Helder"];
+const typeLabel=t=>{const k={Hail:"Hael",Rain:"Reën",Hot:"Warm",Cold:"Koud",Clear:"Helder"}[t]||t;return S['t:'+k]?tr('t:'+k):t};
+function weatherText(c){
+  const m=[[[0],'w_clear'],[[1],'w_mostly_clear'],[[2],'w_partly_cloudy'],[[3],'w_cloudy'],[[45,48],'w_fog'],[[51,53,55,56,57],'w_drizzle'],[[61,63,65,66,67],'w_rain'],[[71,73,75,77],'w_snow'],[[80,81,82],'w_rain_showers'],[[85,86],'w_snow_showers'],[[95],'w_thunder'],[[96,99],'w_thunder_hail']];
+  const r=m.find(x=>x[0].includes(c));return r?tr(r[1]):'';
+}
+// ---------- Bad words: the same list as the app ----------
+const BAD=new Set(["fok","fokken","fokkin","fokof","gefok","poes","piel","tollie","tiete","tiet","hoer","kont","naaier","kak","kakpraat","kakhuis","poephol","drol","dildo","dildos","fucking","fucker","fuck","fucked","motherfucker","shit","cunt","dick","cock","pussy","boobs","tits","porn","porno","nude","nudes","naked","bitch","whore","slut","penis","vagina","asshole","sex","sexy","nsfw"]);
+const norm=w=>w.toLowerCase().replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s').replace(/@/g,'a').replace(/\$/g,'s');
+const hasBad=t=>String(t).split(/[^\p{L}0-9@$]+/u).some(w=>BAD.has(norm(w)));
+const clean=t=>String(t).split(/(?<=[^\p{L}0-9@$])|(?=[^\p{L}0-9@$])/u).map(p=>BAD.has(norm(p))?p[0]+'*'.repeat(Math.max(p.length-1,2)):p).join('');
+
+// ---------- State ----------
+let db,auth,uid=null,signedIn=false;
+let reports=[],myCommunities=[],active=localStorage.getItem('wwwa_groep')||'',localAds=[];
+let myFlags=JSON.parse(localStorage.getItem('wwwa_flags')||'[]');
+let myCountry=localStorage.getItem('wwwa_land')||'';
+let type='Hael',cur={lat:0,lon:0,temp:'',cond:''},locStatus='',voiceB64='',voiceSecs=0,recording=false,sending=false;
+
+// ---------- Build the screen ----------
+function render(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=tr(e.dataset.t));
+  $('bTaal').textContent=(LANGUAGES.find(l=>l[0]===lang)||['','🇬🇧 English'])[1];
+  $('bPraatTaal').textContent='🎤 '+(LANGUAGES.find(l=>l[0]===praatTaal())||['','🇬🇧 English'])[1];
+  $('tipes').innerHTML=TYPES.map(t=>`<button class="tipe${t===type?' aan':''}" data-tipe="${t}">${esc(typeLabel(t))}</button>`).join('');
+  document.querySelectorAll('[data-tipe]').forEach(b=>b.onclick=()=>{type=b.dataset.tipe;render()});
+  $('weerNou').textContent=locStatus||(cur.temp?tr('here_now',cur.temp,cur.cond):'');
+  renderCommunity();renderSend();renderVoice();renderAds();renderList();
+  $('bIdee').textContent=$('ideeVorm').hidden?tr('suggest'):tr('close');
+  $('bAdv').textContent=$('advVorm').hidden?tr('ad_here'):tr('close');
+  $('bAardbol').href='aardbol/index.html?taal='+lang;
+}
+// Language menu
+$('bTaal').onclick=e=>{e.stopPropagation();const m=$('taalMenu');m.innerHTML=LANGUAGES.map(([c,n])=>`<div data-lang="${c}">${esc(n)}</div>`).join('');m.hidden=!m.hidden;
+  m.querySelectorAll('[data-lang]').forEach(d=>d.onclick=()=>{lang=d.dataset.lang;localStorage.setItem('wwwa_taal',lang);m.hidden=true;if(cur.temp)refreshWeather();render()})};
+// NEW: the language you SPEAK in (can differ from the app's language), like the Android app
+function praatTaal(){const v=localStorage.getItem('wwwa_praattaal');return v&&LANGUAGES.some(l=>l[0]===v)?v:lang}
+$('bPraatTaal').onclick=e=>{e.stopPropagation();const m=$('praatMenu');m.innerHTML=LANGUAGES.map(([c,n])=>`<div data-lang="${c}">🎤 ${esc(n)}</div>`).join('');m.hidden=!m.hidden;
+  m.querySelectorAll('[data-lang]').forEach(d=>d.onclick=()=>{localStorage.setItem('wwwa_praattaal',d.dataset.lang);m.hidden=true;render()})};
+document.addEventListener('click',()=>{$('taalMenu').hidden=true;$('gemMenu').hidden=true;$('praatMenu').hidden=true});
+
+// ---------- Firebase ----------
+try{const app=initializeApp(firebaseConfig);db=getFirestore(app);auth=getAuth(app)}catch(e){$('aanmeldFout').textContent=tr('signin_failed',e.message)}
+if(auth){
+  onAuthStateChanged(auth,u=>{if(u&&!signedIn){uid=u.uid;signedIn=true;start();render()}});
+  signInAnonymously(auth).catch(e=>{$('aanmeldFout').textContent=tr('signin_failed',e.code||e.message)});
+}
+function start(){
+  onSnapshot(query(collection(db,'reports'),where('created','>',Date.now()-86400000),orderBy('created','desc'),limit(150)),
+    s=>{reports=s.docs.map(d=>({id:d.id,...d.data()}));renderList();if(!$('kaartskerm').hidden)pinsOpKaart()});
+  onSnapshot(query(collection(db,'communities'),where('members','array-contains',uid)),s=>{
+    myCommunities=s.docs.map(d=>({code:d.id,...d.data()})).sort((a,b)=>String(a.name).toLowerCase().localeCompare(String(b.name).toLowerCase()));
+    if(active&&!myCommunities.some(c=>c.code===active))setActive('');
+    render();
+  });
+  loadAds();
+}
+async function loadAds(){
+  if(!signedIn||!myCountry)return;
+  try{const s=await getDocs(collection(db,'ads'));const t=Date.now();
+    localAds=s.docs.map(d=>d.data()).filter(a=>String(a.country||'').trim().toLowerCase()===myCountry.trim().toLowerCase()&&a.active!==false&&(Number(a.until)||Infinity)>t);
+    renderAds();
+  }catch(e){}
+}
+
+// ---------- Weather where you are ----------
+async function refreshWeather(){
+  locStatus=tr('loc_searching');render();
+  let p;
+  try{p=await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{timeout:15000,maximumAge:600000}))}
+  catch(e){locStatus=e&&e.code===1?tr('loc_denied'):tr('loc_failed');render();return}
+  const la=p.coords.latitude,lo=p.coords.longitude;
+  cur.lat=Math.round(la*100)/100;cur.lon=Math.round(lo*100)/100;
+  try{const r=await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${la}&longitude=${lo}&localityLanguage=${lang}`)).json();
+    const town=r.city||r.locality||r.principalSubdivision||'';if(town&&!$('plek').value.trim())$('plek').value=town.slice(0,60);
+    if(r.countryCode&&r.countryCode!==myCountry){myCountry=r.countryCode;localStorage.setItem('wwwa_land',myCountry);loadAds()}
+  }catch(e){}
+  locStatus=tr('weather_loading');render();
+  try{const w=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,weather_code,wind_speed_10m`)).json();
+    const c=w.current;cur.temp=Math.round(c.temperature_2m)+'°C';cur.cond=`${weatherText(c.weather_code)}, ${tr('w_wind')} ${Math.round(c.wind_speed_10m)} km/h`;locStatus='';
+  }catch(e){locStatus=tr('weather_failed')}
+  render();
+}
+$('bHerlaai').onclick=refreshWeather;
+
+// ---------- Communities ----------
+function setActive(c){active=c;localStorage.setItem('wwwa_groep',c)}
+const activeC=()=>myCommunities.find(c=>c.code===active);
+function renderCommunity(){
+  const a=activeC();
+  $('bGem').textContent=tr('community')+': '+(a?a.name:tr('public'))+'  ▾';
+  let h='';
+  if(a){h+=`<div class="ry"><div class="groei klein">${esc(tr('code_info',a.code,(a.members||[]).length))}</div><button class="teks" id="bDeel">${esc(tr('share_code'))}</button><button class="teks" id="bVerlaat">${esc(tr('leave'))}</button></div>`;
+    if(a.owner===uid)h+=`<button class="teks" id="bHernoem">${esc(tr('rename'))}</button>`;}
+  else if(myCommunities.length>=1&&!$('gemMsg').textContent)h+=`<div class="klein">${esc(tr('multi_desc'))}</div>`;
+  $('gemInfo').innerHTML=h;
+  if($('bDeel'))$('bDeel').onclick=async()=>{const tx=tr('share_text',a.name,a.code);try{if(navigator.share)await navigator.share({text:tx});else{await navigator.clipboard.writeText(tx);$('gemMsg').textContent=tx}}catch(e){}};
+  if($('bVerlaat'))$('bVerlaat').onclick=async()=>{try{await updateDoc(doc(db,'communities',a.code),{members:arrayRemove(uid)})}catch(e){}setActive('');$('gemMsg').textContent='';render()};
+  if($('bHernoem'))$('bHernoem').onclick=()=>vraag(tr('rename_title'),[['community_name',a.name,40]],tr('save'),async([n])=>{
+    if(hasBad(n)){$('gemMsg').textContent=tr('bad_words_warning');return}
+    try{await updateDoc(doc(db,'communities',a.code),{name:n})}catch(e){$('gemMsg').textContent=tr('community_error',e.message)}});
+}
+$('bGem').onclick=e=>{e.stopPropagation();const m=$('gemMenu');
+  m.innerHTML=`<div data-c="">${esc(tr('public'))}</div>`+myCommunities.map(c=>`<div data-c="${esc(c.code)}">👥 ${esc(c.name)} (${(c.members||[]).length}/20)</div>`).join('')+`<div id="mMaak">${esc(tr('create_community'))}</div><div id="mSluit">${esc(tr('join_community'))}</div>`;
+  m.hidden=!m.hidden;
+  m.querySelectorAll('[data-c]').forEach(d=>d.onclick=()=>{setActive(d.dataset.c);$('gemMsg').textContent='';render()});
+  $('mMaak').onclick=()=>vraag(tr('create_community'),[['community_name','',40]],tr('create_btn'),async([n])=>{
+    if(hasBad(n)){$('gemMsg').textContent=tr('bad_words_warning');return}
+    const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",code=Array.from({length:6},()=>A[Math.floor(Math.random()*A.length)]).join('');
+    try{await setDoc(doc(db,'communities',code),{name:n,owner:uid,members:[uid],created:Date.now()});setActive(code);$('gemMsg').textContent=tr('created_msg',n,code)}
+    catch(e){$('gemMsg').textContent=tr('community_error',e.message)}render()},tr('create_desc'));
+  $('mSluit').onclick=()=>vraag(tr('join_community'),[['invite_code','',6]],tr('join_btn'),async([c])=>{
+    const code=c.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+    if(code.length!==6){$('gemMsg').textContent=tr('code_not_found');render();return}
+    try{const d=await getDoc(doc(db,'communities',code));const g=d.data();
+      if(!d.exists()||!g)$('gemMsg').textContent=tr('code_not_found');
+      else if((g.members||[]).includes(uid)){setActive(code);$('gemMsg').textContent=tr('already_member')}
+      else if((g.members||[]).length>=20)$('gemMsg').textContent=tr('community_full');
+      else{await updateDoc(d.ref,{members:arrayUnion(uid)});setActive(code);$('gemMsg').textContent=tr('joined',g.name)}
+    }catch(e){$('gemMsg').textContent=tr('code_not_found')}render()});
+};
+// Small dialog with text fields
+function vraag(title,fields,okText,onOk,desc){
+  $('dlgInhoud').innerHTML=`<h3>${esc(title)}</h3>${desc?`<div class="klein" style="margin-bottom:8px">${esc(desc)}</div>`:''}`+
+    fields.map(([k,v,max],i)=>`<div class="veld"><label>${esc(tr(k))}</label><input id="dv${i}" maxlength="${max}" value="${esc(v)}"></div>`).join('')+
+    `<div class="ry" style="justify-content:flex-end;margin-top:16px"><button class="teks" id="dNee">${esc(tr('cancel'))}</button><button class="teks" id="dJa">${esc(okText)}</button></div>`;
+  $('dlg').hidden=false;$('dv0').focus();
+  $('dNee').onclick=()=>$('dlg').hidden=true;
+  $('dJa').onclick=()=>{const vals=fields.map((f,i)=>$('dv'+i).value.trim());if(vals.some(v=>!v))return;$('dlg').hidden=true;onOk(vals)};
+}
+
+// ---------- Speak instead of typing (the 🎙 buttons, like the app) ----------
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+document.querySelectorAll('[data-mik]').forEach(b=>b.onclick=()=>{
+  $('spraakMsg').textContent='';
+  if(!SR){$('spraakMsg').textContent=tr('speech_unavailable');return}
+  const r=new SR();r.lang=LOCALE[praatTaal()]||'en-ZA';r.interimResults=false;r.maxAlternatives=1;
+  const veld=$(b.dataset.mik);b.classList.add('aan');veld.placeholder=tr('speak_now');
+  r.onresult=e=>{const t=e.results[0][0].transcript;veld.value=((veld.value&&b.dataset.mik==='nota')?veld.value+' ':'')+t;veld.value=veld.value.slice(0,b.dataset.mik==='plek'?60:500);render()};
+  r.onerror=()=>{$('spraakMsg').textContent=tr('speech_unavailable')};
+  r.onend=()=>{b.classList.remove('aan');veld.placeholder=''};
+  try{r.start()}catch(e){b.classList.remove('aan')}
+});
+
+// ---------- Voice note (max 30 seconds), saved inside the report like the app ----------
+let rec=null,recStart=0,recTimer=null;
+function renderVoice(){
+  $('bOpneem').textContent=recording?tr('rec_stop'):voiceB64?tr('rec_again'):tr('rec_start');
+  $('bVerwyder').hidden=!(voiceB64&&!recording);
+  $('stemStatus').textContent=recording?tr('recording_now',30):voiceB64?tr('voice_ready',voiceSecs):tr('voice_limit',30);
+}
+$('bVerwyder').onclick=()=>{voiceB64='';voiceSecs=0;render()};
+$('bOpneem').onclick=async()=>{
+  $('stemMsg').textContent='';
+  if(recording){rec&&rec.stop();return}
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){$('stemMsg').textContent=tr('mic_needed');return}
+  const mime=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/aac','audio/webm;codecs=opus','audio/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||'';
+  try{rec=new MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:48000}:{audioBitsPerSecond:48000})}catch(e){$('stemMsg').textContent=tr('voice_start_failed');return}
+  const parts=[];rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
+  rec.onstop=async()=>{
+    clearTimeout(recTimer);recording=false;stream.getTracks().forEach(t=>t.stop());
+    const secs=Math.round((Date.now()-recStart)/1000);
+    if(secs<1){$('stemMsg').textContent=tr('voice_too_short');render();return}
+    const blob=new Blob(parts,{type:rec.mimeType||mime});
+    if(blob.size>400000){$('stemMsg').textContent=tr('voice_save_failed');render();return}
+    voiceB64=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]||'');f.readAsDataURL(blob)});
+    voiceSecs=Math.min(30,secs);render();
+  };
+  rec.start();recStart=Date.now();recording=true;recTimer=setTimeout(()=>rec.state!=='inactive'&&rec.stop(),30000);render();
+};
+
+// ---------- Send a report ----------
+function renderSend(){
+  const name=$('naam').value.trim(),place=$('plek').value.trim();
+  const bad=hasBad(name)||hasBad(place)||hasBad($('nota').value);
+  $('vuilMsg').textContent=bad?tr('bad_words_warning'):'';
+  const b=$('bStuur');
+  b.textContent=!signedIn?tr('connecting'):recording?tr('stop_recording_first'):bad?tr('remove_bad_words'):!name?tr('type_name_first'):!place?tr('type_place_first'):tr('send_report');
+  b.disabled=!signedIn||recording||bad||!name||!place||sending;
+}
+['naam','plek','nota'].forEach(id=>$(id).addEventListener('input',renderSend));
+$('naam').value=localStorage.getItem('wwwa_naam')||'';
+$('naam').addEventListener('change',()=>localStorage.setItem('wwwa_naam',$('naam').value.trim()));
+$('bStuur').onclick=async()=>{
+  const name=$('naam').value.trim().slice(0,40),place=$('plek').value.trim().slice(0,60),note=$('nota').value.trim().slice(0,500);
+  if(!name||!place||!signedIn)return;
+  localStorage.setItem('wwwa_naam',name);
+  const lat=cur.lat,lon=cur.lon,has=lat!==0||lon!==0;
+  const r={name,place,type,note,time:new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),created:Date.now(),
+    temp:cur.temp,conditions:cur.cond.slice(0,60),lat,lon,videoUrl:'',videoPath:'',uid,audio:voiceB64,audioSecs:voiceSecs,flagCount:0,community:active,
+    cell:has?`${Math.floor(lat/10)}_${Math.floor(lon/10)}`:''};
+  sending=true;renderSend();
+  try{await addDoc(collection(db,'reports'),r);$('nota').value='';voiceB64='';voiceSecs=0;$('stuurMsg').textContent=''}
+  catch(e){$('stuurMsg').textContent=tr('send_failed',e.code||e.message)}
+  sending=false;render();
+};
+
+// ---------- Suggestions + advertising requests (private, only you see them in Firebase) ----------
+$('bIdee').onclick=()=>{$('ideeVorm').hidden=!$('ideeVorm').hidden;$('ideeMsg').textContent='';render()};
+$('bIdeeStuur').onclick=async()=>{
+  const t=$('ideeTeks').value.trim();if(!t||!signedIn||hasBad(t))return;
+  try{await addDoc(collection(db,'feedback'),{text:t,name:$('naam').value.trim(),uid,created:Date.now()});$('ideeTeks').value='';$('ideeVorm').hidden=true;$('ideeMsg').textContent=tr('suggest_thanks')}
+  catch(e){$('ideeMsg').textContent=tr('send_failed',e.message)}render();
+};
+$('bAdv').onclick=()=>{$('advVorm').hidden=!$('advVorm').hidden;$('advMsg').textContent='';
+  let land=myCountry;try{if(myCountry)land=new Intl.DisplayNames([LOCALE[lang]||'en'],{type:'region'}).of(myCountry)||myCountry}catch(e){}
+  $('advDesc').textContent=tr('ad_desc',land);render()};
+$('bAdvStuur').onclick=async()=>{
+  const b=$('advBes').value.trim(),w=$('advWat').value.trim(),k=$('advKontak').value.trim();
+  if(!b||!k||!signedIn||hasBad(b)||hasBad(w))return;
+  try{await addDoc(collection(db,'feedback'),{text:('[ADVERTENSIE] '+b+' | Land: '+myCountry+' | Kontak: '+k+' | Wat: '+w).slice(0,1000),name:$('naam').value.trim(),uid,created:Date.now()});
+    $('advBes').value=$('advWat').value=$('advKontak').value='';$('advVorm').hidden=true;$('advMsg').textContent=tr('ad_thanks')}
+  catch(e){$('advMsg').textContent=tr('send_failed',e.message)}render();
+};
+function renderAds(){
+  if(!localAds.length){
+    // Voorbeeld-advertensie: wys mense hoe hul advertensie sal lyk
+    const VB={af:['Voorbeeld: so sal jou advertensie lyk',"Oom Koos se Padstal","Vars biltong, droëwors en roosterkoek. Oop elke dag 07:00–18:00, net 2 km buite die dorp. Bel ons vir bestellings!",'Wil jy hier adverteer? Tik hieronder.'],
+              en:['Example: this is how your ad will look',"Uncle Koos's Farm Stall","Fresh biltong, dry wors and roosterkoek. Open daily 07:00–18:00, just 2 km outside town. Call us to order!",'Want to advertise here? Tap below.']};
+    const v=VB[lang]||VB.en;
+    $('advertensie').innerHTML=`<div class="kaart" style="border:2px dashed var(--outline)"><div class="klein">${esc(v[0])}</div><div class="titel">🥩 ${esc(v[1])}</div><div class="medium">${esc(v[2])}</div><button class="teks" tabindex="-1" disabled>${esc(tr('ad_contact'))}</button><div class="klein">${esc(v[3])}</div></div>`;
+    return}
+  const a=localAds[Math.floor(Date.now()/60000)%localAds.length],link=String(a.link||'').trim();
+  const href=link.startsWith('http')?link:link.includes('@')?'mailto:'+link:'tel:'+link.replace(/[^\d+]/g,'');
+  $('advertensie').innerHTML=`<div class="kaart"><div class="klein">${esc(tr('ad_label'))}</div><div class="titel">${esc(a.business)}</div><div class="medium">${esc(a.text)}</div>${link?`<a class="knoppie" href="${esc(href)}"><button class="teks" tabindex="-1">${esc(tr('ad_contact'))}</button></a>`:''}</div>`;
+}
+
+// ---------- Reports ----------
+const visible=()=>reports.filter(r=>(r.community||'')===active&&Date.now()-(r.created||0)<86400000&&(r.flagCount||0)<3&&!myFlags.includes(r.id));
+let playing=null,playingId=null;
+function renderList(){
+  const v=visible();
+  if(!v.length){$('lys').innerHTML=`<div style="margin-top:8px">${esc(tr('no_reports'))}</div>`;return}
+  $('lys').innerHTML=v.map(r=>`<div class="kaart">
+    <div class="titel">${esc(typeLabel(r.type))} - ${esc(clean(r.place))}</div>
+    ${r.temp?`<div>${esc(r.conditions?r.temp+' · '+r.conditions:r.temp)}</div>`:''}
+    ${r.note?`<div>${esc(clean(r.note))}</div>`:''}
+    ${r.audio?`<button class="teks" data-speel="${esc(r.id)}">${esc(playingId===r.id?tr('stop'):tr('play_voice',r.audioSecs||0))}</button>`:''}
+    ${r.videoUrl?`<div class="klein">${esc(tr('video_expired'))}</div>`:''}
+    <div class="klein">${esc(r.name?r.time+' · '+clean(r.name):r.time)}</div>
+    ${r.uid!==uid?`<button class="teks klein" data-vlag="${esc(r.id)}">${esc(tr('flag'))}</button>`:''}
+  </div>`).join('');
+  document.querySelectorAll('[data-speel]').forEach(b=>b.onclick=()=>{
+    const r=reports.find(x=>x.id===b.dataset.speel);if(!r)return;
+    if(playing){playing.pause();playing=null}
+    if(playingId===r.id){playingId=null;renderList();return}
+    const kind=r.audio.startsWith('GkXf')?'audio/webm':'audio/mp4';
+    playing=new Audio(`data:${kind};base64,${r.audio}`);playingId=r.id;playing.onended=()=>{playingId=null;playing=null;renderList()};
+    playing.play().catch(()=>{playingId=null;renderList()});renderList();
+  });
+  document.querySelectorAll('[data-vlag]').forEach(b=>b.onclick=()=>flag(reports.find(x=>x.id===b.dataset.vlag)));
+}
+function flag(r){
+  if(!r)return;
+  $('dlgInhoud').innerHTML=`<h3>${esc(tr('flag_title'))}</h3><div class="medium">${esc(tr('flag_question'))}</div>`+
+    ['flag_sexual','flag_fake','flag_abusive'].map(k=>`<button class="teks" style="display:block;margin-top:8px;text-align:left" data-rede="${k}">${esc(tr(k))}</button>`).join('')+
+    `<div class="ry" style="justify-content:flex-end;margin-top:12px"><button class="teks" id="dNee">${esc(tr('cancel'))}</button></div>`;
+  $('dlg').hidden=false;$('dNee').onclick=()=>$('dlg').hidden=true;
+  document.querySelectorAll('[data-rede]').forEach(b=>b.onclick=async()=>{
+    $('dlg').hidden=true;myFlags.push(r.id);localStorage.setItem('wwwa_flags',JSON.stringify(myFlags));
+    $('stuurMsg').textContent=tr('flag_thanks');render();
+    try{await addDoc(collection(db,'flags'),{reportId:r.id,reason:S[b.dataset.rede].af,place:r.place||'',note:r.note||'',by:uid,created:Date.now()});
+      await updateDoc(doc(db,'reports',r.id),{flagCount:increment(1)})}catch(e){}
+  });
+}
+
+// ---------- Map ----------
+let map=null,pinLaag=null;
+$('bKaart').onclick=()=>{
+  $('kaartskerm').hidden=false;
+  if(!map){
+    const has=cur.lat||cur.lon;
+    map=L.map('kaart',{worldCopyJump:true}).setView(has?[cur.lat,cur.lon]:[-26,28],has?8:5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map);
+    pinLaag=L.layerGroup().addTo(map);
+    map.on('click',async e=>{
+      const pop=L.popup().setLatLng(e.latlng).setContent(esc(tr('weather_loading'))).openOn(map);
+      try{const w=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${e.latlng.lat.toFixed(3)}&longitude=${e.latlng.lng.toFixed(3)}&current=temperature_2m,weather_code,wind_speed_10m`)).json();
+        const c=w.current;pop.setContent(`<b>${Math.round(c.temperature_2m)}°C</b><br>${esc(weatherText(c.weather_code))}, ${esc(tr('w_wind'))} ${Math.round(c.wind_speed_10m)} km/h`);
+      }catch(x){pop.setContent(esc(tr('weather_failed')))}
+    });
+  }
+  setTimeout(()=>{map.invalidateSize();pinsOpKaart()},60);
+};
+function pinsOpKaart(){
+  if(!pinLaag)return;pinLaag.clearLayers();
+  const v=visible().filter(r=>r.lat||r.lon);
+  v.forEach(r=>L.marker([r.lat,r.lon]).addTo(pinLaag).bindPopup(`<b>${esc(typeLabel(r.type))} - ${esc(clean(r.place))}</b>${r.temp?'<br>'+esc(r.conditions?r.temp+' · '+r.conditions:r.temp):''}${r.note?'<br>'+esc(clean(r.note)):''}<br><small>${esc(r.time)} · ${esc(clean(r.name||''))}</small>`));
+  if(!v.length)L.popup().setLatLng(map.getCenter()).setContent(esc(tr('map_empty'))).openOn(map);
+}
+function kaartToe(){if($('kaartskerm').hidden)return;$('kaartskerm').hidden=true;if(history.state&&history.state.kaart)history.back()}
+$('bKaartTerug').onclick=kaartToe;$('bKaartTerug2').onclick=kaartToe;
+// Foon se terug-knoppie maak die kaart toe in plaas van om die app te verlaat
+new MutationObserver(()=>{if(!$('kaartskerm').hidden&&!(history.state&&history.state.kaart))history.pushState({kaart:1},'')}).observe($('kaartskerm'),{attributes:true,attributeFilter:['hidden']});
+window.addEventListener('popstate',()=>{if(!$('kaartskerm').hidden)$('kaartskerm').hidden=true});
+
+// ---------- Go ----------
+setInterval(()=>{renderList();renderAds()},60000);
+render();
+if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(p=>{if(p.state==='granted')refreshWeather()}).catch(()=>{});
+// ---------- Toer: wys die eerste keer hoe die app werk ----------
+const TOER=[['tour1_t','tour1_x','weerNou'],['tour2_t','tour2_x2','bStuur'],['tour4_t','tour4_x2','bGem'],['tourList_t','tourList_x','lys'],['tourMap_t','tourMap_x','bKaart'],['tour3_t','tour3_x','bAardbol']];
+let toerI=0;
+function toerWys(){
+  document.querySelectorAll('.toer-merk').forEach(e=>e.classList.remove('toer-merk'));
+  const [t,x,id]=TOER[toerI];
+  $('toerKop').textContent=tr(t);$('toerTeks').textContent=tr(x);
+  $('toerStap').textContent=(toerI+1)+' / '+TOER.length;
+  $('toerSlaan').textContent=tr('tour_skip');$('toerTerug').textContent=tr('tour_prev');$('toerTerug').hidden=toerI===0;
+  $('toerVolg').textContent=toerI===TOER.length-1?tr('tour_start'):tr('tour_next');
+  const e=$(id);if(e){e.classList.add('toer-merk');e.scrollIntoView({behavior:'smooth',block:'center'})}
+  $('toer').hidden=false;
+}
+function toerKlaar(){$('toer').hidden=true;document.querySelectorAll('.toer-merk').forEach(e=>e.classList.remove('toer-merk'));try{localStorage.setItem('wwwa_toer','1')}catch(e){}window.scrollTo({top:0,behavior:'smooth'})}
+$('toerVolg').onclick=()=>{if(toerI<TOER.length-1){toerI++;toerWys()}else toerKlaar()};
+$('toerTerug').onclick=()=>{if(toerI>0){toerI--;toerWys()}};
+$('toerSlaan').onclick=toerKlaar;
+$('bToer').onclick=e=>{e.stopPropagation();toerI=0;toerWys()};
+$('bToer').title=tr('tour_again');
+try{if(!localStorage.getItem('wwwa_toer'))setTimeout(()=>{toerI=0;toerWys()},700)}catch(e){}
+</script>
+</body>
+</html>
