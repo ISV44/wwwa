@@ -66,10 +66,40 @@ a.knoppie button{pointer-events:none}
 #toer[hidden]{display:none}
 #toer .dialoog{max-width:480px;padding:20px}
 #toer p{margin:0 0 14px;font-size:16px;line-height:1.5}
+
+/* Flags on Windows: Chrome there can't draw flag emojis, so a small flag font fills in */
+body,button,input,textarea{font-family:"Twemoji Country Flags",Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
+/* More colour */
+:root{--lug1:#6650a4;--lug2:#2f8cff;--lug3:#4fc1c6;--son:#ffb703}
+html,body{background:linear-gradient(180deg,#e9e2ff 0,var(--bg) 150px) no-repeat,var(--bg)}
+@media (prefers-color-scheme:dark){html,body{background:linear-gradient(180deg,#2a2346 0,var(--bg) 150px) no-repeat,var(--bg)}}
+.kop{background:linear-gradient(120deg,var(--lug1),var(--lug2) 60%,var(--lug3));color:#fff;border-radius:20px;padding:14px 12px 14px 18px;margin-bottom:12px;box-shadow:0 6px 20px rgba(60,40,140,.25)}
+.kop .klein{color:rgba(255,255,255,.85)}
+.kop h1{font-weight:600;letter-spacing:.5px}
+.kop h1::before{content:"⛅ "}
+.kop button.teks{color:#fff}
+.kop .menu{color:var(--ink)}
+.kop .fout{color:#ffd6d6}
+#weerNou{background:linear-gradient(90deg,rgba(255,183,3,.22),rgba(47,140,255,.12));border-radius:12px;padding:8px 12px}
+button.vol{background:linear-gradient(90deg,var(--lug1),var(--lug2));color:#fff}
+.tipe.aan{background:linear-gradient(90deg,#ffe8a3,#cfe3ff);color:#1C1B1F}
+#lys .kaart{border-left:5px solid var(--lug2)}
+#lys .kaart:nth-child(3n+2){border-left-color:var(--lug3)}
+#lys .kaart:nth-child(3n){border-left-color:var(--son)}
+/* Computer layout: form on the left, reports on the right */
+@media (min-width:900px){
+  .wrap{max-width:1200px;display:grid;grid-template-columns:minmax(380px,460px) 1fr;column-gap:32px;align-items:start;padding:24px 32px 40px}
+  .kop{grid-column:1/-1}
+  .kol-regs{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;padding:0 6px 16px 0}
+  .kol-regs>.ry:first-child{margin-top:0!important}
+  #lys{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+  #lys .kaart{margin-top:0}
+}
 </style>
 </head>
 <body>
 <div class="wrap" id="app">
+  <div class="kop">
   <div class="ry">
     <div class="groei"><h1>WWWA</h1><div class="klein">World Wide Weather App</div></div>
     <div style="position:relative">
@@ -80,6 +110,9 @@ a.knoppie button{pointer-events:none}
     </div>
   </div>
   <div class="fout" id="aanmeldFout"></div>
+  </div>
+
+  <div class="kol-links">
 
   <div class="ry">
     <div class="groei medium" id="weerNou"></div>
@@ -129,6 +162,9 @@ a.knoppie button{pointer-events:none}
     <button class="vol" id="bAdvStuur" data-t="ad_send" style="margin-top:8px"></button>
   </div>
   <div class="klein" id="advMsg"></div>
+  </div>
+
+  <div class="kol-regs">
 
   <div class="ry" style="margin-top:16px">
     <div class="groei" style="font-size:16px;font-weight:500" data-t="reports"></div>
@@ -137,6 +173,7 @@ a.knoppie button{pointer-events:none}
   </div>
   <div class="klein" data-t="reports_expire"></div>
   <div id="lys"></div>
+  </div>
 </div>
 
 <!-- Map (like the Android app) -->
@@ -156,6 +193,9 @@ a.knoppie button{pointer-events:none}
 <div class="oorle" id="dlg" hidden><div class="dialoog" id="dlgInhoud"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script type="module">
+import('https://cdn.jsdelivr.net/npm/country-flag-emoji-polyfill@0.1.8/dist/index.mjs').then(m=>m.polyfillCountryFlagEmojis('Twemoji Country Flags','https://cdn.jsdelivr.net/npm/country-flag-emoji-polyfill@0.1.8/dist/TwemojiCountryFlags.woff2')).catch(()=>{});
+</script>
 <script type="module">
 import { firebaseConfig } from './firebase-config.js';
 import { S, LANGUAGES, LOCALE } from './tale.js';
