@@ -124,7 +124,7 @@ body.inapp .kop h1,body.inapp .kop .sub:not(.wenk){display:none}
 .uitAgter{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.55)}
 .uitAgter[hidden]{display:none}
 .uitleg{position:fixed;z-index:30;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 56px);max-width:560px;margin:0 auto;max-height:calc(100% - 150px);display:flex;flex-direction:column;background:#0a1226;border:1px solid rgba(160,190,255,.4);border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.7);padding:14px 16px 14px}
-#nino{z-index:30;top:calc(env(safe-area-inset-top,0px) + 56px);bottom:auto;max-height:calc(100% - 150px);overflow-y:auto;background:#0a1226;border-color:rgba(160,190,255,.4)}
+#nino,#hitte{z-index:30;top:calc(env(safe-area-inset-top,0px) + 56px);bottom:auto;max-height:calc(100% - 150px);overflow-y:auto;background:#0a1226;border-color:rgba(160,190,255,.4)}
 .uitleg[hidden]{display:none}
 .uitKop{display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:1px solid var(--edge)}
 .uitKop h3{flex:1 1 auto;margin:0;font:800 20px/1.2 "Red Hat Display",system-ui,sans-serif}
@@ -176,6 +176,8 @@ body.inapp .kop h1,body.inapp .kop .sub:not(.wenk){display:none}
   <label><input type="checkbox" id="lSee" checked> <span data-t="lSee">Seetemperatuur</span></label>
   <label><input type="checkbox" id="lNino"> <span data-t="lNino">El Niño</span></label>
   <button id="bNino" style="width:100%;margin:6px 0 2px;min-height:38px" data-t="bNino">Hoe vorm El Niño?</button>
+  <label><input type="checkbox" id="lHitte"> <span data-t="lHitte">Hittegolwe</span></label>
+  <button id="bHitte" style="width:100%;margin:6px 0 2px;min-height:38px" data-t="bHitte">Hoe beweeg die hitte?</button>
   <div class="later" id="later" data-t="later">Vulkaan-uitbarstings, aardbewings (laaste 24 uur) en siklone kom lewendig van NASA en USGS af. Plate is regte liggings. El Niño wys hoe dit vorm. Seetemperature is omtrent wat dit gewoonlik in Desember is. </div>
 </div>
 
@@ -201,8 +203,22 @@ body.inapp .kop h1,body.inapp .kop .sub:not(.wenk){display:none}
   <span class="tipe" style="background:#ff6b3d">El Niño</span>
   <h3 id="nTitel"></h3>
   <p id="nTeks"></p>
+  <p id="nSee" style="color:#ffd27a;font-size:14px"></p>
   <div style="display:flex;gap:8px;align-items:center;margin-top:12px">
     <button id="nTerug" data-t="terug">Terug</button><button id="nVolg">Volgende</button><span id="nStap" style="color:var(--dim);font-size:14px;margin-left:auto"></span>
+  </div>
+</div>
+
+<div class="kaart nino" id="hitte" hidden>
+  <button class="x" id="hitteToe" data-ta="toe" aria-label="Maak toe">✕</button>
+  <span class="tipe" style="background:#e8401e" data-t="lHitte">Hittegolwe</span>
+  <h3 id="hDag"></h3>
+  <p id="hOpsom" style="margin:6px 0"></p>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:13px;margin:6px 0">
+    <span style="background:rgb(255,200,50);color:#111;border-radius:6px;padding:2px 6px">32°+</span><span style="background:rgb(255,120,20);color:#111;border-radius:6px;padding:2px 6px">35°+</span><span style="background:rgb(230,40,30);border-radius:6px;padding:2px 6px">38°+</span><span style="background:rgb(150,0,40);border-radius:6px;padding:2px 6px">42°+</span><span style="border:1.5px solid #fff;border-radius:50%;padding:2px 7px" data-t="hGolf">hittegolf</span>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
+    <button id="hTerug">◀</button><button id="hSpeel" style="flex:1"></button><button id="hVolg">▶</button>
   </div>
 </div>
 
@@ -237,6 +253,8 @@ STR.Mis=STR.lMis;
 STR.misDik=["Digte mis","Thick fog"];STR.misGew=["Mis","Fog"];STR.misLig=["Ligte mis","Light fog"];STR.sig=["Sig {0}","Visibility {0}"];
 STR.lWolk=["Wolke","Clouds","Amafu","Amafu","Maru","Nuvens","Nuages","Nubes","Облака","Хмари","云层","雲","구름","Wolken","Nuvole","Wolken","Chmury","Nori","Σύννεφα","Moln","Oblaka","Felhők"];
 STR.wolkBedek=["Wolke {0}%","Clouds {0}%","Amafu {0}%","Amafu {0}%","Maru {0}%","Nuvens {0}%","Nuages {0} %","Nubes {0}%","Облачность {0}%","Хмарність {0}%","云量 {0}%","雲量 {0}%","구름 {0}%","Wolken {0} %","Nuvole {0}%","Bewolking {0}%","Zachmurzenie {0}%","Nori {0}%","Νέφωση {0}%","Moln {0} %","Oblačnost {0} %","Felhőzet {0}%"];
+STR.lHitte=["Hittegolwe","Heat waves","Amagagasi okushisa","Amaza obushushu","Maphoto a phišo","Ondas de calor","Vagues de chaleur","Olas de calor","Волны жары","Хвилі спеки","热浪","熱波","폭염","Hitzewellen","Ondate di calore","Hittegolven","Fale upałów","Valuri de căldură","Καύσωνες","Värmeböljor","Vlny veder","Hőhullámok"];
+STR.bHitte=["Hoe beweeg die hitte?","How does the heat move?"];STR.hGolf=["hittegolf","heat wave"];
 document.querySelectorAll('[data-t]').forEach(e=>{e.textContent=t(e.dataset.t)});
 document.querySelectorAll('[data-vb]').forEach(e=>{const v=document.createElement('span');v.className='vb';v.textContent=t('voorbeeldEen');e.after(v)});
 document.querySelectorAll('[data-ta]').forEach(e=>{e.setAttribute('aria-label',t(e.dataset.ta))});
@@ -396,7 +414,7 @@ function meetSpoed(){
   }})();
 }
 function teken(){
-  stelWolke();
+  stelWolke();try{stelHitte()}catch(e){}
   weerligUitVerslae();
   if(!$('gebeure').hidden&&$('gebInhoud').querySelector('.gebKop'))gebMenu();
   const naby=hoog<INGEZOOM;
@@ -408,7 +426,7 @@ function teken(){
   const ninoAan=(wys.nino&&naby)||ninoStap>=0;
   g.arcsData((wys.wind?winde:[]).concat(ninoAan?ninoWind():[]));
   g.hexBinPointsData([]);stelNino(ninoAan);
-  g.htmlElementsData([].concat(wys.mis?misPunte:[],wys.vulk?vulkane:[],wys.sikloon?siklone:[],wys.tornado?tornados:[],wys.weerlig?weerlig:[],wys.tsunami?tsunamis:[],wys.see?oseane:[]));
+  g.htmlElementsData([].concat(wys.mis?misPunte:[],wys.vulk?vulkane:[],wys.sikloon?siklone:[],wys.tornado?tornados:[],wys.weerlig?weerlig:[],wys.tsunami?tsunamis:[],wys.see?oseane:[],(wys.nino||ninoStap>=0)&&ninoSee?ninoSee:[]));
   const grense=naby&&lande.length?lande:landeEenvoudig;
   const wilGrense=wys.grense?grense:LEEG;
   if(g.polygonsData()!==wilGrense)g.polygonsData(wilGrense); // net herbou as dit regtig verander
@@ -880,7 +898,8 @@ mis:["Mis is eintlik 'n wolk wat op die grond lê. Dit vorm wanneer die lug naby
 "Fog is really a cloud lying on the ground. It forms when the air near the ground cools so much that the water vapour turns into tiny droplets, especially on cold, still mornings after a clear night, or where warm, moist air moves over cold water or land. Fog is measured by how far you can see. Below 1 kilometre it is fog, below 500 metres it is thick, and below 200 metres it is dense fog where driving becomes dangerous. The fog icons on the globe show where visibility is below 1 kilometre right now."],
 nino:["El Niño is 'n verandering in die Stille Oseaan wat elke paar jaar gebeur. Gewoonlik waai die passaatwinde warm water weswaarts na Asië. As daardie winde verswak, vloei die warm water terug na Suid-Amerika, en dit verander die weer oor die hele wêreld. Vir Suid-Afrika beteken El Niño dikwels 'n droër en warmer somer. Die gloed op die aardbol wys waar die see warmer as gewoonlik is. Druk op Hoe vorm El Niño om dit stap vir stap te sien.",
 "El Niño is a change in the Pacific Ocean that happens every few years. Normally the trade winds blow warm water west towards Asia. When those winds weaken, the warm water flows back towards South America, and that changes the weather all over the world. For South Africa, El Niño often means a drier, hotter summer. The glow on the globe shows where the sea is warmer than usual. Tap How does El Niño form to see it step by step."]};
-const UITLEG_ID={lVerslae:'verslae',lGrense:'grense',lName:'name',lPlate:'plate',lVulk:'vulk',lBewing:'bewing',lWind:'wind',lWolk:'wolk',lMis:'mis',lSikloon:'sikloon',lTornado:'tornado',lTsunami:'tsunami',lWeerlig:'weerlig',lSee:'see',lNino:'nino'};
+UITLEG.hitte=["'n Hittegolf is 'n paar dae na mekaar wat baie warmer as normaal is. Dit gebeur meestal as 'n groot hoogdrukstelsel bly stilstaan. Die lug daarin sak stadig af, word saamgepers en warm op, en hou die wolke weg, sodat die son dag na dag die grond verhit. Die grond en geboue kan snags nie behoorlik afkoel nie, so elke dag begin warmer as die vorige een. Hittegolwe beweeg saam met die weerstelsels: hulle skuif stadig oor 'n land of kontinent totdat 'n koue front of reën dit breek. In Suid-Afrika noem die weerdiens dit 'n hittegolf as dit minstens drie dae lank omtrent vyf grade warmer as normaal is. Op die aardbol wys geel, oranje en rooi waar dit 32, 35, 38 en 42 grade of warmer gaan word, en 'n wit sirkel wys waar dit drie of meer dae 35 grade of warmer is. Druk op Hoe beweeg die hitte om die volgende sewe dae te sien. Drink baie water, bly uit die middagson en kyk na bejaardes, kinders en diere.","A heat wave is several days in a row that are much hotter than normal. It mostly happens when a big high-pressure system stalls. The air inside it sinks slowly, gets squeezed and warms up, and keeps clouds away, so the sun heats the ground day after day. The ground and buildings can't cool down properly at night, so each day starts hotter than the one before. Heat waves move with the weather systems: they drift slowly across a country or continent until a cold front or rain breaks them. In South Africa the weather service calls it a heat wave when it is about five degrees hotter than normal for at least three days. On the globe, yellow, orange and red show where it will reach 32, 35, 38 and 42 degrees or more, and a white circle shows where it stays 35 degrees or hotter for three days or more. Tap How does the heat move to see the next seven days. Drink plenty of water, stay out of the midday sun and check on the elderly, children and animals."];
+const UITLEG_ID={lHitte:'hitte',lVerslae:'verslae',lGrense:'grense',lName:'name',lPlate:'plate',lVulk:'vulk',lBewing:'bewing',lWind:'wind',lWolk:'wolk',lMis:'mis',lSikloon:'sikloon',lTornado:'tornado',lTsunami:'tsunami',lWeerlig:'weerlig',lSee:'see',lNino:'nino'};
 // Verduidelikings in ander tale (die stem praat dan ook daardie taal)
 const UITLEG_X={
 fr:{verslae:"Les signalements météo sont des messages envoyés par les membres de votre communauté : grêle, orages, pluie ou soleil chez eux. Chaque point sur le globe est un signalement, et sa couleur indique le type de temps. Touchez un point pour voir qui l'a envoyé. Les signalements disparaissent après 24 heures.",
@@ -1096,6 +1115,112 @@ function stelNino(aan){
     ninoBol.visible=true;
   }catch(e){}
 }
+
+// ---------- HITTEGOLWE: hoe warm dit die volgende 7 dae word, en hoe die hitte oor die land beweeg ----------
+// Open-Meteo gee die hoogste temperatuur per dag vir 'n rooster punte oor die wêreld.
+// Hittegolf (eenvoudige reël): 3 of meer dae na mekaar 35°C of warmer op dieselfde plek.
+var hitteData=null,hitteDae=[],hitteDag=0,hitteSpeel=0,hitteBol=null,hitteDoek=null,hitteTex=null,hitteSleutel='',hitteLaai=false;
+function hitteT(af,en){return TAAL==='af'?af:en}
+async function laaiHitte(){
+  if(hitteData||hitteLaai)return;hitteLaai=true;
+  try{
+    let pts=onthou('hitte',3*60*60*1000);
+    if(!pts){
+      const la=[],lo=[];for(let a=-45;a<=65;a+=5)for(let b=-180;b<180;b+=10){la.push(a);lo.push(b)}
+      pts=[];
+      for(let i=0;i<la.length;i+=210){
+        const u='https://api.open-meteo.com/v1/forecast?latitude='+la.slice(i,i+210).join(',')+'&longitude='+lo.slice(i,i+210).join(',')+'&daily=temperature_2m_max&forecast_days=7&timezone=GMT';
+        let j=await haal(u);if(!Array.isArray(j))j=[j];
+        j.forEach((x,k)=>{const d=x.daily;if(d&&d.temperature_2m_max)pts.push({lat:la[i+k],lng:lo[i+k],t:d.temperature_2m_max,dae:d.time})});
+      }
+      bewaar('hitte',pts);
+    }
+    pts.forEach(p=>{ // merk hittegolf-dae: deel van 'n reeks van 3+ dae ≥35°C
+      p.golf=p.t.map(()=>false);let s=-1;
+      for(let i=0;i<=p.t.length;i++){const warm=i<p.t.length&&p.t[i]!=null&&p.t[i]>=35;
+        if(warm&&s<0)s=i;if(!warm&&s>=0){if(i-s>=3)for(let k=s;k<i;k++)p.golf[k]=true;s=-1}}
+    });
+    hitteData=pts;hitteDae=(pts[0]&&pts[0].dae)||[];hitteSleutel='';
+  }catch(e){meld&&meld(hitteT('Kon nie die hitte-data kry nie. Probeer later weer.','Could not load the heat data. Try again later.'))}
+  hitteLaai=false;teken();hitteKaartWys();
+}
+function hitteKleur(v){return v>=42?'150,0,40':v>=38?'230,40,30':v>=35?'255,120,20':'255,200,50'}
+function stelHitte(){
+  const aan=wys.hitte||!$('hitte').hidden;
+  if(!aan){if(hitteBol)hitteBol.visible=false;if(hitteSpeel){clearInterval(hitteSpeel);hitteSpeel=0}return}
+  if(!hitteData){laaiHitte();return}
+  if(!gereed)return;
+  try{
+    if(!hitteBol){
+      let aarde=null;g.scene().traverse(o=>{if(!aarde&&o.isMesh&&o.material===g.globeMaterial())aarde=o});
+      const kaart=g.globeMaterial().map,Tk=(kaart&&kaart.constructor)||TexKlas;if(!aarde||!Tk)return;
+      hitteDoek=document.createElement('canvas');hitteDoek.width=720;hitteDoek.height=360;
+      hitteTex=new Tk(hitteDoek);if(kaart&&'colorSpace' in kaart)hitteTex.colorSpace=kaart.colorSpace;
+      const r=g.getGlobeRadius?g.getGlobeRadius():100;
+      const mat=new (g.globeMaterial().constructor)({map:hitteTex,transparent:true,depthWrite:false});
+      try{mat.emissive.setRGB(1,1,1);mat.emissiveMap=hitteTex}catch(e){}
+      hitteBol=new aarde.constructor(new aarde.geometry.constructor(r*1.004,ligModus?48:96,ligModus?24:48),mat);
+      hitteBol.rotation.copy(aarde.rotation);hitteBol.position.copy(aarde.position);(aarde.parent||g.scene()).add(hitteBol);
+    }
+    if(hitteSleutel!==String(hitteDag)){hitteSleutel=String(hitteDag);
+      const x=hitteDoek.getContext('2d');x.clearRect(0,0,720,360);
+      hitteData.forEach(p=>{const v=p.t[hitteDag];if(v==null||v<32)return;
+        const px=(p.lng+180)*2,py=(90-p.lat)*2,rd=13/Math.max(.45,Math.cos(p.lat*Math.PI/180)),a=Math.min(1,.45+(v-32)/14);
+        [px,px-720,px+720].forEach(cx=>{const gr=x.createRadialGradient(cx,py,0,cx,py,rd);
+          gr.addColorStop(0,`rgba(${hitteKleur(v)},${a.toFixed(2)})`);gr.addColorStop(1,`rgba(${hitteKleur(v)},0)`);x.fillStyle=gr;x.fillRect(cx-rd,py-rd,rd*2,rd*2);
+          if(p.golf[hitteDag]){x.strokeStyle='rgba(255,255,255,.75)';x.lineWidth=1.5;x.beginPath();x.arc(cx,py,rd*.55,0,Math.PI*2);x.stroke()}});
+      });
+      hitteTex.needsUpdate=true;
+    }
+    hitteBol.visible=true;
+  }catch(e){}
+}
+function hitteDagNaam(i){try{return new Date(hitteDae[i]+'T12:00:00Z').toLocaleDateString(LOKAAL,{weekday:'long',day:'numeric',month:'short'})}catch(e){return hitteDae[i]||''}}
+function hitteKaartWys(){
+  if($('hitte').hidden)return;
+  if(!hitteData){$('hDag').textContent=hitteT('Laai…','Loading…');return}
+  $('hDag').textContent=(hitteDag===0?hitteT('Vandag','Today')+' · ':'')+hitteDagNaam(hitteDag);
+  const golwe=hitteData.filter(p=>p.golf[hitteDag]).length,warmste=hitteData.reduce((m,p)=>Math.max(m,p.t[hitteDag]??-99),-99);
+  $('hOpsom').textContent=golwe?hitteT(`Hittegolf-gebiede (wit sirkels): ${golwe} · warmste ${Math.round(warmste)}°C`,`Heat-wave areas (white circles): ${golwe} · hottest ${Math.round(warmste)}°C`)
+    :hitteT(`Geen hittegolf op hierdie dag nie · warmste ${Math.round(warmste)}°C`,`No heat wave on this day · hottest ${Math.round(warmste)}°C`);
+  $('hTerug').disabled=hitteDag===0;$('hVolg').disabled=hitteDag>=hitteDae.length-1;
+  $('hSpeel').textContent=hitteSpeel?'⏸ '+hitteT('Stop','Pause'):'▶ '+hitteT('Speel die 7 dae','Play the 7 days');
+}
+function hitteNa(i){hitteDag=Math.max(0,Math.min(hitteDae.length-1,i));teken();hitteKaartWys()}
+$('bHitte').onclick=()=>{$('kaart').hidden=true;sluitLae();$('hitte').hidden=false;c.autoRotate=false;$('bDraai').setAttribute('aria-pressed','false');
+  hitteDag=0;teken();hitteKaartWys();g.pointOfView({lat:-15,lng:25,altitude:2.2},1500)};
+$('hTerug').onclick=()=>hitteNa(hitteDag-1);
+$('hVolg').onclick=()=>hitteNa(hitteDag+1);
+$('hSpeel').onclick=()=>{if(hitteSpeel){clearInterval(hitteSpeel);hitteSpeel=0;hitteKaartWys();return}
+  hitteSpeel=setInterval(()=>hitteNa(hitteDag>=hitteDae.length-1?0:hitteDag+1),1400);hitteKaartWys()};
+$('hitteToe').onclick=()=>{if(hitteSpeel){clearInterval(hitteSpeel);hitteSpeel=0}$('hitte').hidden=true;teken()};
+$('lHitte').onchange=e=>{wys.hitte=e.target.checked;teken()};
+wys.hitte=false;
+
+// ---------- EL NIÑO: regte seetemperature in die Stille Oseaan, nou ----------
+// Open-Meteo Marine gee die oppervlak-temperatuur van die see. Die Niño 3.4-gebied (5°N–5°S, 170°W–120°W)
+// is waar wetenskaplikes kyk of El Niño aan die gang is. Normaal in Desember is daar omtrent 26,5°C.
+var ninoSee=[],ninoSeeLaai=false,ninoSeeOpsom='';
+async function laaiNinoSee(){
+  if(ninoSee.length||ninoSeeLaai)return;ninoSeeLaai=true;
+  const P=[[0,150],[0,170],[0,-170,1],[0,-155,1],[0,-140,1],[0,-125,1],[5,-145,1],[-5,-145,1],[0,-110],[0,-95],[-2,-84]];
+  try{
+    let j=onthou('ninosee',3*60*60*1000);
+    if(!j){j=await haal('https://marine-api.open-meteo.com/v1/marine?latitude='+P.map(p=>p[0]).join(',')+'&longitude='+P.map(p=>p[1]).join(',')+'&current=sea_surface_temperature');if(!Array.isArray(j))j=[j];
+      j=j.map(x=>x.current&&x.current.sea_surface_temperature);bewaar('ninosee',j)}
+    const binne=[];
+    ninoSee=P.map((p,i)=>{const v=j[i];if(v==null)return null;if(p[2])binne.push(v);
+      return {soort:'Oseaan',lat:p[0],lng:p[1],t:Math.round(v*10)/10,plek:p[2]?'Niño 3.4':hitteT('Stille Oseaan','Pacific Ocean'),klein:!(p[0]===0&&p[1]===-140),bron:'Open-Meteo Marine',
+        nota:hitteT('Seetemperatuur nou, op die ewenaar. Hoe rooier, hoe warmer.','Sea temperature now, on the equator. The redder, the warmer.')}}).filter(Boolean);
+    if(binne.length){const gem=binne.reduce((a,b)=>a+b,0)/binne.length,vers=gem-26.5,f=n=>n.toFixed(1).replace('.',',');
+      const oordeel=vers>=.5?hitteT('warmer as normaal: El Niño-agtig','warmer than normal: El Niño-like'):vers<=-.5?hitteT('koeler as normaal: La Niña-agtig','cooler than normal: La Niña-like'):hitteT('omtrent normaal','about normal');
+      ninoSeeOpsom=hitteT(`🌡️ Nou in die Niño 3.4-gebied: gemiddeld ${f(gem)}°C. Normaal vir Desember is omtrent 26,5°C, so dis ${vers>=0?'+':''}${f(vers)}°C, ${oordeel}. (Net 'n rowwe gids, nie die amptelike El Niño-verklaring nie.)`,
+        `🌡️ Now in the Niño 3.4 area: average ${f(gem)}°C. Normal for December is about 26.5°C, so that's ${vers>=0?'+':''}${vers.toFixed(1)}°C, ${oordeel}. (A rough guide only, not the official El Niño declaration.)`);}
+  }catch(e){ninoSeeOpsom=hitteT('Kon nie nou die seetemperature kry nie.','Could not load the sea temperatures right now.')}
+  ninoSeeLaai=false;const s=$('nSee');if(s)s.textContent=ninoSeeOpsom;teken();
+}
+(function(){const ou=$('bNino').onclick;$('bNino').onclick=()=>{ou();laaiNinoSee();$('nSee').textContent=ninoSeeOpsom||hitteT('Laai die seetemperature…','Loading sea temperatures…')}})();
+$('lNino').addEventListener('change',e=>{if(e.target.checked)laaiNinoSee()});
 function lewendig(){laaiVulkane();laaiBewings();laaiSiklone();laaiTsunamis();laaiTornados()}
 laaiWind();setInterval(laaiWind,30*60*1000);
 lewendig();setInterval(lewendig,10*60*1000);
