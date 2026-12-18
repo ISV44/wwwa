@@ -118,6 +118,8 @@ button.vol{background:linear-gradient(90deg,var(--lug1),var(--lug2));color:#fff}
     <div class="groei medium" id="weerNou"></div>
     <button class="teks" id="bHerlaai" data-t="reload"></button>
   </div>
+  <a class="knoppie vol-breed" id="bWeerVideo" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=weather+forecast+today" style="margin-top:8px"><button class="omlyn vol-breed" tabindex="-1" id="bWeerVideoTeks"></button></a>
+  <div class="klein" id="weerVideoUit" style="text-align:center;margin-bottom:8px"></div>
 
   <div style="position:relative">
     <button class="omlyn vol-breed" id="bGem"></button>
@@ -199,6 +201,7 @@ import('https://cdn.jsdelivr.net/npm/country-flag-emoji-polyfill@0.1.8/dist/inde
 <script type="module">
 import { firebaseConfig } from './firebase-config.js';
 import { S, LANGUAGES, LOCALE } from './tale.js';
+import { weerVideoSkakel, weerVideoEtiket } from './weervideo.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
 import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 import { getFirestore, collection, query, where, orderBy, limit, onSnapshot, addDoc, doc, setDoc, getDoc, getDocs, updateDoc, arrayUnion, arrayRemove, increment } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
@@ -243,6 +246,8 @@ function render(){
   $('bIdee').textContent=$('ideeVorm').hidden?tr('suggest'):tr('close');
   $('bAdv').textContent=$('advVorm').hidden?tr('ad_here'):tr('close');
   $('bAardbol').href='aardbol/index.html?taal='+lang;
+  const wv=weerVideoEtiket(lang);$('bWeerVideoTeks').textContent=wv[0];$('weerVideoUit').textContent=wv[1];
+  $('bWeerVideo').href=weerVideoSkakel(myCountry,lang);
 }
 // Language menu
 $('bTaal').onclick=e=>{e.stopPropagation();const m=$('taalMenu');m.innerHTML=LANGUAGES.map(([c,n])=>`<div data-lang="${c}">${esc(n)}</div>`).join('');m.hidden=!m.hidden;
