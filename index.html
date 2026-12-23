@@ -140,7 +140,7 @@ button.vol{background:linear-gradient(90deg,var(--lug1),var(--lug2));color:#fff}
   </div>
   <div class="klein" id="stemStatus"></div>
   <div class="fout" id="stemMsg"></div>
-  <div class="klein" style="margin-top:8px" data-t="videos_off"></div>
+  <div id="mediaPlek"></div>
 
   <button class="vol" id="bStuur" style="margin-top:8px"></button>
   <div class="fout" id="vuilMsg"></div>
@@ -202,6 +202,7 @@ import('https://cdn.jsdelivr.net/npm/country-flag-emoji-polyfill@0.1.8/dist/inde
 import { firebaseConfig } from './firebase-config.js';
 import { S, LANGUAGES, LOCALE } from './tale.js';
 import { weerVideoSkakel, weerVideoEtiket } from './weervideo.js';
+import { maakMedia } from './media.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
 import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 import { getFirestore, collection, query, where, orderBy, limit, onSnapshot, addDoc, doc, setDoc, getDoc, getDocs, updateDoc, arrayUnion, arrayRemove, increment } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
@@ -233,6 +234,7 @@ let myFlags=JSON.parse(localStorage.getItem('wwwa_flags')||'[]');
 let myCountry=localStorage.getItem('wwwa_land')||'';
 let type='Hael',cur={lat:0,lon:0,temp:'',cond:''},locStatus='',voiceB64='',voiceSecs=0,recording=false,sending=false;
 
+const media=maakMedia($('mediaPlek'),()=>lang,()=>renderSend());
 // ---------- Build the screen ----------
 function render(){
   document.documentElement.lang=lang;
@@ -242,7 +244,7 @@ function render(){
   $('tipes').innerHTML=TYPES.map(t=>`<button class="tipe${t===type?' aan':''}" data-tipe="${t}">${esc(typeLabel(t))}</button>`).join('');
   document.querySelectorAll('[data-tipe]').forEach(b=>b.onclick=()=>{type=b.dataset.tipe;render()});
   $('weerNou').textContent=locStatus||(cur.temp?tr('here_now',cur.temp,cur.cond):'');
-  renderCommunity();renderSend();renderVoice();renderAds();renderList();
+  media.teken();renderCommunity();renderSend();renderVoice();renderAds();renderList();
   $('bIdee').textContent=$('ideeVorm').hidden?tr('suggest'):tr('close');
   $('bAdv').textContent=$('advVorm').hidden?tr('ad_here'):tr('close');
   $('bAardbol').href='aardbol/index.html?taal='+lang;
@@ -395,8 +397,8 @@ function renderSend(){
   const bad=hasBad(name)||hasBad(place)||hasBad($('nota').value);
   $('vuilMsg').textContent=bad?tr('bad_words_warning'):'';
   const b=$('bStuur');
-  b.textContent=!signedIn?tr('connecting'):recording?tr('stop_recording_first'):bad?tr('remove_bad_words'):!name?tr('type_name_first'):!place?tr('type_place_first'):tr('send_report');
-  b.disabled=!signedIn||recording||bad||!name||!place||sending;
+  b.textContent=!signedIn?tr('connecting'):media.besig()?media.teks():recording?tr('stop_recording_first'):bad?tr('remove_bad_words'):!name?tr('type_name_first'):!place?tr('type_place_first'):tr('send_report');
+  b.disabled=!signedIn||recording||bad||!name||!place||sending||media.besig();
 }
 ['naam','plek','nota'].forEach(id=>$(id).addEventListener('input',renderSend));
 $('naam').value=localStorage.getItem('wwwa_naam')||'';
@@ -410,7 +412,7 @@ $('bStuur').onclick=async()=>{
     temp:cur.temp,conditions:cur.cond.slice(0,60),lat,lon,videoUrl:'',videoPath:'',uid,audio:voiceB64,audioSecs:voiceSecs,flagCount:0,community:active,
     cell:has?`${Math.floor(lat/10)}_${Math.floor(lon/10)}`:''};
   sending=true;renderSend();
-  try{await addDoc(collection(db,'reports'),r);$('nota').value='';voiceB64='';voiceSecs=0;$('stuurMsg').textContent=''}
+  try{const m=await media.laaiOp(uid);if(!m){sending=false;render();return}Object.assign(r,m);await addDoc(collection(db,'reports'),r);media.leeg();$('nota').value='';voiceB64='';voiceSecs=0;$('stuurMsg').textContent=''}
   catch(e){$('stuurMsg').textContent=tr('send_failed',e.code||e.message)}
   sending=false;render();
 };
@@ -456,7 +458,7 @@ function renderList(){
     ${r.temp?`<div>${esc(r.conditions?r.temp+' · '+r.conditions:r.temp)}</div>`:''}
     ${r.note?`<div>${esc(clean(r.note))}</div>`:''}
     ${r.audio?`<button class="teks" data-speel="${esc(r.id)}">${esc(playingId===r.id?tr('stop'):tr('play_voice',r.audioSecs||0))}</button>`:''}
-    ${r.videoUrl?`<div class="klein">${esc(tr('video_expired'))}</div>`:''}
+    ${media.knoppie(r)}
     <div class="klein">${esc(r.name?r.time+' · '+clean(r.name):r.time)}</div>
     ${r.uid!==uid?`<button class="teks klein" data-vlag="${esc(r.id)}">${esc(tr('flag'))}</button>`:''}
   </div>`).join('');
@@ -468,6 +470,7 @@ function renderList(){
     playing=new Audio(`data:${kind};base64,${r.audio}`);playingId=r.id;playing.onended=()=>{playingId=null;playing=null;renderList()};
     playing.play().catch(()=>{playingId=null;renderList()});renderList();
   });
+  document.querySelectorAll('[data-kykmedia]').forEach(b=>b.onclick=()=>media.wys(reports.find(x=>x.id===b.dataset.kykmedia)));
   document.querySelectorAll('[data-vlag]').forEach(b=>b.onclick=()=>flag(reports.find(x=>x.id===b.dataset.vlag)));
 }
 function flag(r){
